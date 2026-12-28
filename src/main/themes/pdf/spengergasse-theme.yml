@@ -50,7 +50,7 @@ toc:
   background_image: image:Page.svg[pdfwidth=100%]
 page:
   layout: portrait
-  margin: [25mm, 20mm, 15mm, 20mm]
+  margin: [25mm, 20mm, 21mm, 20mm]
   size: A4
 vertical_rhythm: $base_line_height_length
 prose:
@@ -67,7 +67,7 @@ heading:
   image_vertical_align: top
 link:
   font_color: $brand_link_color
-outline_list:
+list:
   indent: $base_font_size * 1.5
 header:
   height: 0.75in
@@ -104,7 +104,7 @@ caption:
   side: bottom
   font_color: $brand_primary_color
   font_size: 10
-literal:
+codespan:
   font_color: $brand_literal_color
   font_family: Knack
 conum:

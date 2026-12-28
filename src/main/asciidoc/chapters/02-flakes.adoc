@@ -1,0 +1,77 @@
+== Nix flakes
+
+=== What a flake provides
+
+A https://nix.dev/concepts/flakes.html[flake] gives a Nix project a standard structure by declaring the sources it depends on (*inputs*) and what it makes available (*outputs*).
+
+image::{docdir}/../images/flake.svg[Flake inputs and the commands that use each output,pdfwidth=100%]
+
+A project can provide just one of these outputs. The starter in *examples/starter* uses Nixpkgs to provide a shell containing jq, a command-line tool for JSON. Following the `devShells` branch shows how to enter it with `nix develop`.
+
+=== Reading flake.nix
+
+[%unbreakable]
+[source,nix]
+----
+include::{examples}/starter/flake.nix[]
+----
+
+The file is an attribute set. Nix passes the resolved inputs to the `outputs` function. Its argument pattern `{ nixpkgs, ... }` selects Nixpkgs and accepts other inputs.
+
+The expression `import nixpkgs` loads a function. Calling it with `{ inherit system; }` selects the package collection for that platform. The name `pkgs` refers to this collection, and `pkgs.jq` selects one of its packages.
+
+In the output name, `${system}` expands to `x86_64-linux`. On that platform, `nix develop` selects the shell defined at `devShells.x86_64-linux.default`.
+
+=== Inputs and the lock file
+
+The starter flake references the `nixos-26.11` branch of Nixpkgs. The name follows the NixOS https://wiki.nixos.org/wiki/Nixpkgs#Releases[release naming convention], with 26.11 indicating November 2026.
+
+Even a specific release branch leaves a reproducibility problem. As bug fixes and security updates reach the branch, two developers fetching it a month apart could receive different versions of the same package.
+
+To prevent this, Nix records the exact revision of each Git input in `flake.lock`. The starter’s entry for Nixpkgs includes these fields.
+
+[%unbreakable]
+[source,json]
+----
+{
+  "original": { "ref": "nixos-26.11" },
+  "locked": {
+    "rev": "4d32be5ef474bfdd57d7074c70e61e1f029b62af",
+    "narHash": "sha256-VOpY2+ZkjM73wWLzA8h/wH6K6oCNd0xkPz/pTEQ4uPE="
+  }
+}
+----
+
+On update, Nix follows the branch in `original`. For a build, `rev` selects the exact commit and Nix uses `narHash` to verify the fetched tree.
+
+==== Pure evaluation
+
+If a flake could read arbitrary files or environment variables from a developer’s machine, its declared inputs would tell only part of the story. Nix therefore evaluates flakes in https://nix.dev/manual/nix/stable/command-ref/conf-file.html#conf-pure-eval[pure mode] by default, restricting access to those sources of local configuration.
+
+This restriction applies while Nix evaluates the project description. Once the development shell opens, commands inside it can still read local files and use the network.
+
+=== A minimal development shell
+
+In a new Git project, `nix flake lock` creates the lock file from the inputs in flake.nix. Both files belong in Git. For a local Git flake, staging a new file makes it visible to Nix even before the first commit.
+
+[%unbreakable]
+[source,bash]
+----
+git add flake.nix
+nix flake lock
+git add flake.lock
+----
+
+The starter includes both files. This session on x86_64-linux omits setup messages.
+
+[%unbreakable]
+[source,console]
+----
+$ cd examples/starter
+$ nix develop
+$ jq --version
+jq-1.8.2
+$ exit
+----
+
+The locked Nixpkgs revision supplies jq 1.8.2. Review unfamiliar flakes before entering a shell, since a shell hook can run commands as your user.

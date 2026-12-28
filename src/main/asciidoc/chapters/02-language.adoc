@@ -1,0 +1,64 @@
+== The Nix language
+
+=== Values and attribute sets
+
+Flakes are written in Nix, a functional programming language. Only a small subset of its https://nix.dev/tutorials/nix-language.html[syntax] is needed to follow the examples in this guide.
+
+The examples below use the interactive Nix interpreter, which you can start with `nix repl`.
+
+[%unbreakable]
+[source,console]
+----
+nix-repl> 2 + 3
+5
+----
+
+An *attribute set*, or *attrset*, groups values under names. This assignment gives the set the name `project` for the rest of the session.
+
+[%unbreakable]
+[source,nix]
+----
+project = { name = "hello"; tools = [ "make" "gdb" ]; }
+----
+
+Attribute sets resemble JSON objects, with a few differences in syntax. Nix uses an equals sign to assign a value to each attribute and a semicolon to end the definition. In a list such as `tools`, whitespace separates the elements. Individual attributes are accessible through dot notation.
+
+[%unbreakable]
+[source,console]
+----
+nix-repl> project.name
+"hello"
+----
+
+Sets can contain other sets. For example, `{ build.debug = true; }` is shorthand for `{ build = { debug = true; }; }`. In either case, `build.debug` is a Boolean.
+
+A `let` expression defines local names that are available within the expression following `in`.
+
+[%unbreakable]
+[source,nix]
+----
+let version = "1.0"; in "${project.name}-${version}"
+----
+
+The result is `"hello-1.0"`. Inside a string, `${...}` inserts the value of an expression. This is called *string interpolation*.
+
+=== Functions
+
+A function takes an argument and returns a value. In the definition below, the argument appears before the colon. The expression after it builds the result.
+
+[%unbreakable]
+[source,nix]
+----
+describe = { name, ... }: "Building ${name}"
+----
+
+Here the argument is an attribute set. The pattern `{ name, ... }` requires `name` and allows extra attributes such as `tools`. To call the function, write its name followed by the argument.
+
+[%unbreakable]
+[source,console]
+----
+nix-repl> describe project
+"Building hello"
+----
+
+The command `:q` closes the REPL.

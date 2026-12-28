@@ -1,0 +1,26 @@
+= Development Environments with Nix Flakes: A Starter’s Guide with C and Spring Boot
+Lukas Eschbacher
+:doctype: book
+:source-highlighter: rouge
+:rouge-style: github
+:pdf-theme: spengergasse
+:toc:
+:toc-title: Contents
+:toclevels: 2
+:sectnums:
+:sectnumlevels: 1
+:examples: ../../../../examples
+
+include::chapters/01-introduction.adoc[]
+
+include::chapters/02-language.adoc[]
+
+include::chapters/02-flakes.adoc[]
+
+include::chapters/03-c.adoc[]
+
+include::chapters/04-spring.adoc[]
+
+include::chapters/05-workflow.adoc[]
+
+include::chapters/06-references.adoc[]

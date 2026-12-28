@@ -1,0 +1,30 @@
+== Two JDKs for one project
+
+=== Selecting a Java environment
+
+The Maven project in *examples/spring* uses https://docs.spring.io/spring-boot/4.2/system-requirements.html[Spring Boot 4.2.1]. Both development shells use the same Maven version and pom.xml.
+
+In *examples/spring*, `nix develop` opens the default JDK 17 shell. To select JDK 21, use `nix develop .#java21`. The dot refers to the current flake and the name after the hash selects the shell.
+
+[%unbreakable]
+[source,nix]
+----
+include::{examples}/spring/flake.nix[lines=17..31,indent=0]
+----
+
+Both named shells call `mkJavaShell` with a different JDK. The override passes that JDK to the Maven recipe. As a result, even the two Maven launchers can have different store paths while reporting the same Maven version.
+
+==== JAVA_HOME and PATH
+
+The two version checks answer different questions. The command `java -version` identifies the launcher found through PATH. The output of `mvn --version` includes the Java runtime Maven actually uses. The flake points both PATH and JAVA_HOME at the chosen JDK so the two agree.
+
+Opening the Java 21 shell in a second terminal leaves the first terminal on Java 17. A developer can keep working under Java 17 while testing an upgrade in the second terminal, without changing any system-wide settings.
+
+The `-c` option runs the same tests under each JDK without opening an interactive shell. The two commands run in sequence because both builds use the same directory.
+
+[%unbreakable]
+[source,bash]
+----
+nix develop .#java17 -c mvn clean test
+nix develop .#java21 -c mvn clean test
+----

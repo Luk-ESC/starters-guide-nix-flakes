@@ -1,0 +1,121 @@
+== Building a C project
+
+=== The development shell
+
+The directory *examples/c* contains main.c, a Makefile, and the two flake files. The program uses the standard C library to print a single line. It requires no additional libraries.
+
+[%unbreakable]
+[source,c]
+----
+include::{examples}/c/main.c[]
+----
+
+The development shell is defined inside the outputs function in examples/c/flake.nix.
+
+[%unbreakable]
+[source,nix]
+----
+include::{examples}/c/flake.nix[lines=12..17,indent=0]
+----
+
+The shell supplies the C compiler, GNU Make, and GDB. The shellHook runs automatically on entry and prints the compiler version. The following session in *examples/c* shows the output on x86_64-linux, with Nix setup messages omitted.
+
+[%unbreakable]
+[source,console]
+----
+$ nix develop
+C compiler: gcc (GCC) 16.2.0
+$ make run
+gcc -std=c17 -Wall -Wextra -Wpedantic -O2 -o hello-nix main.c
+./hello-nix
+Hello from C!
+$ exit
+----
+
+The executable stays in the working directory after the shell closes. Anyone using the same project revision on the same platform gets the same declared tool versions because the lock pins Nixpkgs.
+
+=== Building a Nix package
+
+So far, Nix has provided the development environment while Make has handled the build. Running `make run` in the working directory still gives Make access to tools and libraries installed elsewhere on the machine. A missing dependency can easily go unnoticed if the developer already has it installed.
+
+Defining a package lets Nix manage the build itself. On Linux, Nix builds this package in a https://nix.dev/manual/nix/stable/command-ref/conf-file.html#conf-sandbox[sandbox] by default, restricting access to undeclared dependencies.
+
+Nix describes each build in a *derivation*, which specifies its inputs, the commands to run, and the expected outputs. Nixpkgs provides the https://nixos.org/manual/nixpkgs/stable/#chap-stdenv[mkDerivation] helper to create a derivation with standard steps for compiling and installing software.
+
+[%unbreakable]
+[source,nix]
+----
+include::{examples}/c/flake.nix[lines=19..32,indent=0]
+----
+
+The package prints the same greeting. Its location is different. The command `readlink` shows where the symbolic link `result` points. Store hashes are abbreviated throughout this example.
+
+[%unbreakable]
+[source,console]
+----
+$ nix build
+$ readlink result
+/nix/store/wlmsh3hi...-hello-nix-c-1.0.0
+$ ./result/bin/hello-nix
+Hello from C!
+----
+
+The standard build environment supplies the compiler and `nativeBuildInputs` adds Make.
+
+==== The installation phase
+
+The standard build phase finds the Makefile and runs Make. The custom install phase then calls the Makefile’s install target with a value for PREFIX. Nix provides the destination in the environment variable *out*. The install rule creates a bin directory below that destination and places the executable there.
+
+The package’s source selection includes only main.c and the Makefile. The local executable sits beside them, but it never reaches the sandbox. Make has to compile the program there.
+
+==== How Nix builds this paper
+
+A derivation can produce documentation or a filesystem image just as easily as an executable. This paper is one such example. The excerpt below comes directly from the derivation that builds the PDF.
+
+[%unbreakable]
+[source,nix]
+----
+include::../../../../flake.nix[tag=pdf-build,indent=0]
+----
+
+Here `nativeBuildInputs` supplies Asciidoctor PDF. The build phase reads the document, fonts, and theme from the repository. The installation phase places the resulting PDF under `$out/share/doc/nix-starters-guide`. The PDF is available at `result/share/doc/nix-starters-guide/starters-guide.pdf`.
+
+=== Source changes and rebuilds
+
+Changing the greeting in main.c to “Second build” leaves both compiled programs untouched. The next `nix build` creates a new store output and redirects `result` to it. The two executables now print different messages.
+
+[%unbreakable]
+[source,console]
+----
+$ nix build
+$ readlink result
+/nix/store/5mf42cg7...-hello-nix-c-1.0.0
+$ ./hello-nix
+Hello from C!
+$ ./result/bin/hello-nix
+Second build
+----
+
+The version in the directory name is still 1.0.0. The hash changed because the source is an input to the build. Running `nix develop -c make run` updates the local copy as well.
+
+==== Reusing the original build
+
+Once main.c contains the original greeting again, removing the link makes it easy to see whether Nix needs to compile anything. The dry run reports no work, and the next build restores the link.
+
+[%unbreakable]
+[source,console]
+----
+$ rm result
+$ nix build --dry-run
+$ nix build
+$ readlink result
+/nix/store/wlmsh3hi...-hello-nix-c-1.0.0
+$ ./result/bin/hello-nix
+Hello from C!
+----
+
+The store path is identical to the one from the first build, including the hash beginning with `wlmsh3hi`. Once the source matched the original build inputs again, Nix could reuse the executable without recompiling it. Removing `result` had only deleted the link. If that output had been garbage-collected, Nix would need to fetch it from a cache or build it again.
+
+==== Missing files in the build environment
+
+A header beside main.c can be visible to a local compiler yet missing from the sandbox. For a new header to reach the package build, Git must track it and the file set passed to `fileset.toSource` must include it.

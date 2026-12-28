@@ -1,2 +1,7 @@
 /target/
 .DS_Store
+
+/examples/c/hello-nix
+/examples/c/result
+/examples/spring/target/
+/result

@@ -1,0 +1,11 @@
+[bibliography]
+== Further reading
+
+* https://nix.dev/install-nix[Installing Nix] covers platform-specific setup.
+* https://nix.dev/tutorials/nix-language.html[Nix language basics] explains functions, sets, and evaluation.
+* https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-flake[Flakes in the Nix reference manual] describes input references and lock files.
+* https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-develop[nix develop] documents shell selection and command execution.
+* https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-flake-update[nix flake update] covers selective updates.
+* https://nixos.org/manual/nixpkgs/stable/[The Nixpkgs manual] describes mkShell, file sets, and standard build phases.
+* https://docs.spring.io/spring-boot/4.2/system-requirements.html[Spring Boot 4.2 system requirements] lists supported Java and build tool versions.
+* https://reproducible-builds.org/docs/[Reproducible Builds] covers common sources of differences between artifacts.

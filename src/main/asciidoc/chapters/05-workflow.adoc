@@ -1,0 +1,64 @@
+== Project maintenance
+
+=== Continuous integration
+
+A continuous integration (CI) runner can use the same flake and lock file as a developer. Once the runner has checked out the repository and has Nix with flakes enabled, it can use the project’s declared tools. An upgrade to the compiler then requires a change in one place, without a separate installation step in the CI configuration.
+
+For a flake that provides checks and a default package, the build steps can be as short as these two commands.
+
+[%unbreakable]
+[source,bash]
+----
+nix flake check
+nix build
+----
+
+https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-flake-check[nix flake check] validates standard outputs and builds the checks for the runner’s platform. The second command builds the default package. CI can collect the artifacts under `result`.
+
+A project may already have a test command that developers run inside a development shell. CI can run it directly with `nix develop -c`. For example, a project with a Makefile test target can use `nix develop -c make test`. This step matters when the test suite runs separately from the checks defined in the flake.
+
+The same commands work locally. To investigate a failed job, check out the same commit and run the failing command on the same platform. The committed lock file selects the same revisions of the flake inputs.
+
+=== Updating and restoring inputs
+
+The C project follows the nixos-26.11 branch. When that branch advances, an existing checkout continues to use its locked revision. The https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-flake-update[update command] targets the nixpkgs input. Git then shows the change before Nix checks the flake.
+
+[%unbreakable]
+[source,bash]
+----
+nix flake update nixpkgs
+git diff -- flake.lock
+nix flake check
+----
+
+If the branch has advanced, the diff shows a new revision and source hash. If the lock already matches the branch tip, the diff stays empty. Restoring the previous lock from Git reverses the selection for the next shell or build.
+
+=== Channels and flakes
+
+A traditional shell.nix can use `import <nixpkgs> {}` to find Nixpkgs through the user’s search path. If that path points to a channel, the user’s last channel update determines which version of Nixpkgs the project uses.
+
+*Updating Nixpkgs.* When two projects share a channel, updating it for one project can change the tools available to both. The C and Spring examples each have their own flake.lock. Updating Nixpkgs in the C project leaves the Java environment unchanged.
+
+*Checking out an older commit.* Git restores the project files, but the user’s channel stays at its current revision. If the project committed its flake.lock, Git also restores the exact Nixpkgs revision recorded for that release.
+
+=== Troubleshooting and limitations
+
+If a shell is missing, use `nix flake show` to check its name and platform. For missing files, check `git status` and the package’s source selection. If only the IDE fails, compare its tool versions with those in `nix develop`.
+
+Keeping multiple versions of compilers, runtimes, and their dependencies in the Nix store can consume considerable disk space, particularly when projects depend on different releases of the same toolchain.
+
+Pinning also makes project maintainers responsible for keeping dependencies up to date. If a security fix reaches a release branch after a project has locked its inputs, the project continues to use the older revision until the maintainers update the lock.
+
+==== System configuration with NixOS
+
+On NixOS, a flake can also declare system packages, users, and services under `nixosConfigurations`. Previous system generations allow rollback. Project shells work independently of NixOS on Linux and macOS.
+
+=== Applying Nix to an existing project
+
+A good starting point is the first build command in the README. Its compiler, runtime, and build tools belong in the development shell. Commit flake.nix and flake.lock together. Keep credentials outside the flake because other local users can read its source in the store.
+
+Building the project from a fresh checkout on another machine can reveal gaps in the development environment. A utility installed globally on the original machine, for example, may have gone unnoticed until the build fails on a teammate’s computer.
+
+The central advantage of Nix is that the development environment becomes part of the project. Its definition can be versioned, reviewed, shared, and restored alongside the source code.
+
+Much of what lies behind “works on my machine” is knowledge that never made it into the repository. Recording the toolchain and its inputs gives the next developer a way to reproduce the build without having to reconstruct someone else’s setup.

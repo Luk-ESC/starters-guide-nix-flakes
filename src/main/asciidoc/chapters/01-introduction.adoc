@@ -1,0 +1,117 @@
+== Deterministic development environments
+
+=== Overview
+
+“Works on my machine” is a familiar problem in software development and one that Nix aims to address through reproducible development environments.
+
+Three examples illustrate how Nix flakes can be used in practice. Paths are relative to the repository root.
+
+* *C* (`examples/c/flake.nix`) +
+  The flake provides a development shell with a compiler and build tools and defines how to package the program.
+* *Spring Boot* (`examples/spring/flake.nix`) +
+  Two shells let the same application run under JDK 17 and JDK 21 without changing system-wide Java settings.
+* *This paper* (`flake.nix`) +
+  Running `nix build` at the repository root produces this PDF from the AsciiDoc source.
+
+The examples assume familiarity with Git and the command line, but no previous Nix experience. Here, *deterministic* means that a given project revision and platform select the same tools. An embedded timestamp can still make two builds differ.
+
+=== Why the same commit can build differently
+
+Git makes it easy to revisit a two-year-old release, but recreating its development environment can be considerably harder.
+
+The Makefile in *examples/c*, for instance, invokes `cc`. Depending on the system, this command may refer to GCC or Clang, either of which could have received several updates since the project was last built.
+
+Even projects that use a dependency manager face similar issues. A Maven project can specify an exact version of Spring Boot, but Maven needs a Java runtime before it can even read the project’s `pom.xml`.
+
+Developers often follow a README to set up their tools, while continuous integration (CI) follows a separate set of instructions. The two can easily drift apart.
+
+=== What Nix changes
+
+Nix makes the development environment part of the project’s configuration. In a file called `flake.nix`, the project declares the tools it needs in a form that Nix can evaluate directly. A companion file, `flake.lock`, records the exact revisions of the inputs.
+
+Once Nix is installed and flakes are enabled, a new contributor can clone the repository and enter the project’s development environment with a single command.
+
+[%unbreakable]
+[source,bash]
+----
+nix develop
+----
+
+Nix obtains the required dependencies and makes them available in the new shell. The developer can continue working in the same directory with a familiar editor and terminal.
+
+Because the environment is defined alongside the source code, changes to the toolchain can be reviewed and reverted just like any other change to the project. Each project can also maintain its own environment, allowing multiple versions of the same software to coexist on one machine.
+
+==== How this relates to containers
+
+Docker and Nix both help teams reproduce development environments across machines. A container image can supply a particular filesystem layout, whereas a Nix shell makes the project’s tools available directly in the host terminal. A team can develop locally with Nix and still deploy the application in a container.
+
+<<<
+
+=== The Nix package manager
+
+While traditional Linux package managers install files in shared directories such as `/usr/bin` and `/usr/lib`, Nix gives each package output its own path in the *Nix store*. The C example built on x86_64-linux produced this directory.
+
+[%unbreakable]
+[source,text]
+----
+/nix/store/wlmsh3hiafwr3nrzhzzslb9lnmlmd349-hello-nix-c-1.0.0
+----
+
+The hash before `hello-nix-c-1.0.0` depends on the build recipe and its inputs. Switching compilers can therefore change the path even when the version stays the same.
+
+==== Development shells and the Nix store
+
+Since both JDKs can coexist in the Nix store, switching between them is often as simple as changing where the shell looks for `java` first. Nix does this by adjusting the development shell’s `PATH`, so two terminals can use different versions without changing the system-wide Java installation.
+
+The first time you request a package, Nix checks whether the required store path already exists. It can fetch a ready-made result from a configured binary cache or build it from the recipe. A second project that requests the same path can reuse it. The amount downloaded on first use depends on which dependencies are already present.
+
+==== Nix, Nixpkgs, and NixOS
+
+https://nixos.org/manual/nix/stable/[Nix] refers to both the package manager and the programming language used to configure it. Most packages in this guide come from https://github.com/NixOS/nixpkgs[Nixpkgs], a collection of package definitions written in that language.
+
+https://nixos.org/manual/nixos/stable/[NixOS] is a Linux distribution that extends this approach to the entire operating system. The examples in this guide also work on other supported Linux distributions and macOS where indicated.
+
+<<<
+
+=== Installation and configuration
+
+After https://nix.dev/install-nix[installing Nix] (under WSL2 on Windows), `nix --version` reports the installed version.
+
+Despite their widespread use, flakes and the newer Nix command-line interface are still officially https://nix.dev/manual/nix/stable/development/experimental-features.html[experimental]. Their interfaces may change between releases, and some installations require explicit activation.
+
+This guide uses flakes because they provide a standard way to pin dependencies and expose the same build commands across projects.
+
+If either feature is disabled, add this line to `~/.config/nix/nix.conf`.
+
+[%unbreakable]
+[source,ini]
+----
+extra-experimental-features = nix-command flakes
+----
+
+The C project targets `x86_64-linux`. The Java project and guide also support ARM64 Linux and both Intel and Apple Silicon Macs.
+
+==== Running a program once
+
+The https://nix.dev/manual/nix/stable/command-ref/new-cli/nix3-run[nix run command] can fetch and run GNU Hello without adding it to the user’s profile.
+
+[%unbreakable]
+[source,console]
+----
+$ nix run nixpkgs#hello
+Hello, world!
+----
+
+The program remains in the store for reuse. PATH stays unchanged.
+
+==== Building this guide with Nix
+
+At the repository root, Nix supplies Asciidoctor PDF and Rouge for syntax highlighting.
+
+[%unbreakable]
+[source,bash]
+----
+nix build
+----
+
+On the supported platforms, any Nix installation on Earth with flakes enabled can build this paper, regardless of what other software is installed on the host.
