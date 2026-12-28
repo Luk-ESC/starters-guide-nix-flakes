@@ -4,10 +4,10 @@
 
 “Works on my machine” is a familiar problem in software development and one that Nix aims to address through reproducible development environments.
 
-Three examples illustrate how Nix flakes can be used in practice. Paths are relative to the repository root.
+Three examples illustrate how Nix flakes can be used in practice. All examples are available in the https://github.com/Luk-ESC/starters-guide-nix-flakes[GitHub repository (https://github.com/Luk-ESC/starters-guide-nix-flakes)]. Paths are relative to the repository root.
 
 * *C* (`examples/c/flake.nix`) +
-  The flake provides a development shell with a compiler and build tools and defines how to package the program.
+  Supplies build tools in a development shell and specifies how to package the program.
 * *Spring Boot* (`examples/spring/flake.nix`) +
   Two shells let the same application run under JDK 17 and JDK 21 without changing system-wide Java settings.
 * *This paper* (`flake.nix`) +
